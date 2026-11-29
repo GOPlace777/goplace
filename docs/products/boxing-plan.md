@@ -33,7 +33,7 @@
 | 단계 | 화면 | 링크 | 상태 |
 |---|---|---|---|
 | 1 | 릴스·쓰레드 "당신은 몇 층?" | 쓰레드 @goplace_official | ✅ 첫 글 게시, 2개 예약 |
-| 2 | 인스타 프로필 링크 → **1분 진단** (예/아니요 10개) | https://claude.ai/artifact/1HbU6NNu9sZJFNnT71R8Km | ⏳ 카카오 버튼 반영 대기 (네트워크 설정) |
+| 2 | 인스타 프로필 링크 → **1분 진단** (예/아니요 10개) | https://claude.ai/artifact/BbW7vH6TqVMcoP9PzTYJnH | ✅ 카카오 버튼 연결 (새 주소, 대표 공유 설정 필요) |
 | 3 | 결과 화면 → **카카오 채널 추가** | https://pf.kakao.com/_xiLXvX | ✅ 채널 공개·검색 허용 ON |
 | 4 | 웰컴 메시지 → **기초 진단서 (웹)** | https://claude.ai/artifact/DebVHX1XkP3kKdGbzSxN2R | ✅ v4 (대표 공유 설정 필요) |
 | 5 | 1주차 3일 체크 → 채팅에 "1주 완료" → 자동응답으로 다음 주 암호 | 진단서 안 잠금 칸 | ⏳ 자동응답 설정 대기 |

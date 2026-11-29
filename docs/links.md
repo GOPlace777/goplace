@@ -66,7 +66,7 @@
 ## 복싱 사업 (최우선, 2026-11-29)
 | 무엇 | 링크 |
 |---|---|
-| 복싱 계단 진단 (1분) | https://claude.ai/artifact/1HbU6NNu9sZJFNnT71R8Km |
+| 복싱 계단 진단 (1분) | https://claude.ai/artifact/BbW7vH6TqVMcoP9PzTYJnH |
 | 복싱 계단 기초 진단서 | https://claude.ai/artifact/DebVHX1XkP3kKdGbzSxN2R |
 | 전체 계단표 + 4주 미션 | https://claude.ai/artifact/89Vt9Gj4JRnhZG5sACx2u6 |
 | 복싱 계단 주차별 미션 | https://claude.ai/artifact/7pyoin2Ei5rM7s95rvVKdq |
