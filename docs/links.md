@@ -68,12 +68,14 @@
 |---|---|
 | 복싱 계단 진단 (1분) | https://claude.ai/artifact/BbW7vH6TqVMcoP9PzTYJnH |
 | 복싱 계단 기초 진단서 | https://claude.ai/artifact/DebVHX1XkP3kKdGbzSxN2R |
-| 전체 계단표 + 4주 미션 | https://claude.ai/artifact/89Vt9Gj4JRnhZG5sACx2u6 |
-| 복싱 계단 주차별 미션 | https://claude.ai/artifact/7pyoin2Ei5rM7s95rvVKdq |
+| (옛판) 전체 계단표 + 4주 미션 — 진단서로 통일 | https://claude.ai/artifact/89Vt9Gj4JRnhZG5sACx2u6 |
+| (옛판) 복싱 계단 주차별 미션 — 진단서로 통일 | https://claude.ai/artifact/7pyoin2Ei5rM7s95rvVKdq |
 | 3D 동작 매거진 1주차호 | https://claude.ai/artifact/WW1SWUisxXjHoVzSQ5fbvb |
 | 3D 동작 매거진 2주차호 | https://claude.ai/artifact/PDtzPYjorAPTJVTJSkLhcz |
+| 3D 원본 코드 (저장소, `const WEEK=` 한 줄로 주차 전환) | https://github.com/GOPlace777/goplace/blob/main/boxing/magazine-3d/index.html |
+| Vol.02 2주차호 PDF | (대표 "공개" 후 링크 추가 — 요청함 2번) |
 | 매거진 1주차호 디자인 시안 | https://claude.ai/artifact/XLng3zxR5BMa7PzAm5QKAZ |
-| 피벗 3D | https://claude.ai/artifact/NvpoGc2puW565Ybwwzeqyz |
-| 움직이는 그림 | https://claude.ai/artifact/J54fmMRDbt9tw7cfavi93D |
+| (옛판) 피벗 3D — 2주차 3D `#pivot`으로 대체 | https://claude.ai/artifact/NvpoGc2puW565Ybwwzeqyz |
+| (옛판) 움직이는 그림 — 2주차 3D로 대체 | https://claude.ai/artifact/J54fmMRDbt9tw7cfavi93D |
 | 요청함 (프로젝트 → Claude Code) | https://github.com/GOPlace777/goplace/blob/main/docs/handoff.md |
 | 복싱장 그만둔 이유 수집 | https://github.com/GOPlace777/goplace/blob/main/docs/products/boxing-churn-voices.md |
