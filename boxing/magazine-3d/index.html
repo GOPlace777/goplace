@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOXING STAIRS 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 고급 스포츠 잡지의 슬로모션 해설. IDEA: 스튜디오 바닥 위 관절 인형 두 개가 실제 스파링을 재현.
+   PICTURE: 3D 인형(나=흰색, 상대=회색), 바닥 표시, SLOW 배지. COLOUR/TYPE: 검정·흰색, 세리프 제목.
+   LAYOUT: 제목 → 동작 고르기 → 무대 → 단계 자막(무대 밖) → 버튼 → 단계 목록 → 왜. */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0B0B0C;color:#fff;font:16px/1.6 "Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip}
+.w{max-width:620px;margin:0 auto;padding:22px max(5vw,16px) 40px}
+.top{display:flex;justify-content:space-between;font:600 10px Inter,sans-serif;letter-spacing:2.5px;color:#9a9aa0;text-transform:uppercase}
+h1{font:900 clamp(30px,8.5vw,42px)/1.15 "Noto Serif KR",serif;margin:16px 0 6px}
+.lead{color:#cfcfd2;margin:0 0 14px;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+nav a{color:#fff;border:1px solid #55555a;padding:0 12px;min-height:40px;display:inline-flex;align-items:center;font-size:13px;text-decoration:none}
+nav .gl{width:100%;font:600 10px Inter,'Noto Sans KR',sans-serif;letter-spacing:2px;color:#9a9aa0;margin-top:4px}
+nav a[aria-current=page]{background:#fff;color:#0B0B0C;border-color:#fff;font-weight:700}
+.stage{position:relative;aspect-ratio:4/5;max-height:70svh;width:100%;background:#E9E9E5;touch-action:pan-y;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.badge{position:absolute;top:12px;background:#111418;color:#fff;font:700 11px Inter,"Noto Sans KR",sans-serif;letter-spacing:1.5px;padding:6px 10px;opacity:0;transition:opacity .2s}
+.hint{position:absolute;bottom:10px;left:14px;font-size:12px;color:#66666b;margin:0}
+.cap{background:#fff;color:#0B0B0C;padding:10px 14px;font-weight:700;font-size:15px;min-height:64px}
+.cap small{display:block;font:600 10px Inter,sans-serif;letter-spacing:2px;color:#666}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctl button{min-height:44px;padding:0 14px;background:transparent;color:#fff;border:1px solid #fff;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#fff;color:#0B0B0C}
+button:focus-visible,nav a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ol{margin:18px 0 0;padding-left:22px;color:#cfcfd2}li{margin:6px 0}li.on{color:#fff;font-weight:700}
+.tip{margin-top:14px;font-size:14px;color:#cfcfd2;border:1px solid #3a3a3e;padding:12px 14px}.tip b{color:#fff}
+.why{border-top:1px solid #fff;margin-top:24px;padding-top:14px}
+.why h2{font:900 23px/1.3 "Noto Serif KR",serif;margin:0 0 10px}.why p{margin:0 0 12px;color:#cfcfd2}.why b{color:#fff}
+.ana{background:#fff;color:#0B0B0C;padding:14px 16px;margin:14px 0 10px}.ana small{display:block;font:600 10px Inter,sans-serif;letter-spacing:2px;color:#666;margin-bottom:4px}.ana b{color:#0B0B0C}
+.note{font-size:12px;color:#9a9aa0;margin-top:22px}
+.err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#111;padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><span>GO PLACE · Boxing Stairs</span><span id="volL">3D · Vol.01</span></div>
+<h1 id="ttl">3D로 보는 동작</h1>
+<p class="lead">흰 인형이 나, 회색 인형이 상대예요. 처음엔 내 뒤에서 봐요.<br>화면을 옆으로 밀면 보는 방향이 바뀌어요.</p>
+<nav id="nav" aria-label="동작 고르기"></nav>
+<div class="stage" id="stage">
+  <div class="badge" id="slowB" style="right:14px">SLOW</div>
+  <div class="badge" id="powB" style="left:14px">힘 30%</div>
+  <div id="win" style="position:absolute;inset:0;border:6px solid #111418;opacity:0;transition:opacity .2s;pointer-events:none"></div>
+  <div id="fade" style="position:absolute;inset:0;background:#E9E9E5;opacity:0;pointer-events:none"></div>
+  <p class="hint">← 밀어서 돌려 보기 →</p>
+  <div class="err" id="err">이 기기에서는 3D가 열리지 않아요.<br>잡지 속 그림을 봐 주세요.</div>
+</div>
+<div class="cap" aria-live="polite"><small id="capn">STEP 1</small><span id="capt"></span></div>
+<div class="ctl">
+  <button type="button" id="pp" aria-pressed="false">일시정지</button>
+  <button type="button" id="slow" aria-pressed="false">더 천천히</button>
+  <button type="button" id="stepb" aria-pressed="false">한 단계씩</button>
+  <button type="button" data-v="back">내 뒤에서</button>
+  <button type="button" data-v="side">옆에서</button>
+  <button type="button" data-v="top">위에서</button>
+</div>
+<ol id="steps"></ol>
+<p class="tip"><b>따라 하는 법</b> · ‘한 단계씩’을 누르면 단계마다 멈춰요. 거울 앞에서 같은 자세를 만든 뒤 ‘다음 단계 ▶’를 눌러요. 기술 부분(SLOW)은 자동으로 느리게 보여요.</p>
+<section class="why" id="why"></section>
+<p class="note">오른손잡이(왼발 앞) 기준 · 경기 장면은 원리를 보여 주는 것이에요. 체육관 연습은 힘 30%, 헤드기어, 코치님 지도 아래에서 · 무료 자료 · by GO PLACE</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const stage=document.getElementById('stage');
+try{
+if(!window.THREE)throw 0;
+const T=THREE;
+const R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+stage.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0xE9E9E5);
+const cam=new T.PerspectiveCamera(38,1,0.1,50);
+S.add(new T.HemisphereLight(0xffffff,0xb5b5b0,0.95));
+const sun=new T.DirectionalLight(0xffffff,0.7);sun.position.set(-1.5,9,2);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});S.add(sun);
+const floor=new T.Mesh(new T.PlaneGeometry(14,14),new T.MeshStandardMaterial({color:0xE9E9E5,roughness:1}));floor.rotation.x=-Math.PI/2;S.add(floor);
+const sh=new T.Mesh(new T.PlaneGeometry(14,14),new T.ShadowMaterial({opacity:.16}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sh.receiveShadow=true;S.add(sh);
+const mk=(c,o=1)=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:0,transparent:o<1,opacity:o,depthWrite:o>=1});
+const ME=mk(0xF4F2EE),GLV=mk(0x16181c),OP=mk(0x9C9C97),OPG=mk(0x5a5a5e),HL=mk(0x16181c);
+const up=new T.Vector3(0,1,0),V=p=>new T.Vector3(p[0],p[1],p[2]);
+const SEG=[["lhip","lknee",.092,.068],["lknee","lank",.066,.048],["lheel","ltoe",.056,.046],
+ ["rhip","rknee",.092,.068],["rknee","rank",.066,.048],["rheel","rtoe",.056,.046],
+ ["pelvis","chest",.155,.19],["chest","neck",.08,.062],
+ ["lsh","lel",.064,.052],["lel","lgl",.052,.044],["rsh","rel",.064,.052],["rel","rgl",.052,.044],
+ ["lsh","rsh",.085,.085],["lhip","rhip",.092,.092]];
+const BALL={lknee:.068,lank:.048,rknee:.068,rank:.048,lhip:.092,rhip:.092,lel:.052,rel:.052,lsh:.085,rsh:.085,neck:.062,chest:.19,pelvis:.155};
+function doll(m,gm){
+  const g=new T.Group(),segs=[],balls={};
+  for(const [a,b,ra,rb] of SEG){const c=new T.Mesh(new T.CylinderGeometry(rb,ra,1,24,1,true),m);c.castShadow=true;g.add(c);segs.push([a,b,c]);}
+  for(const k in BALL){const s=new T.Mesh(new T.SphereGeometry(BALL[k],24,16),m);s.castShadow=true;g.add(s);balls[k]=s;}
+  const head=new T.Mesh(new T.SphereGeometry(.105,32,24),m);head.scale.set(1,1.16,.94);balls.chest.scale.set(.82,.95,1.25);head.castShadow=true;g.add(head);
+  const pel=new T.Mesh(new T.SphereGeometry(.16,24,16),m);pel.scale.set(1,.72,1.3);pel.castShadow=true;g.add(pel);
+  const gl={l:new T.Mesh(new T.SphereGeometry(.1,24,16),gm),r:new T.Mesh(new T.SphereGeometry(.1,24,16),gm)};
+  for(const k in gl){gl[k].scale.set(1.15,1,1);gl[k].castShadow=true;g.add(gl[k]);}
+  g.userData={segs,balls,head,pel,gl,m};return g;}
+let OPFALL=0;
+// 실전 리듬: 두 선수 모두 발 앞꿈치로 가볍게 튀며 서 있다. 주먹·회피 중에는 리듬을 줄여 발을 딛는다. 쓰러지면 멈춘다.
+function rhythm(g,J){if(typeof me==='undefined'||(g!==me&&g!==op))return;let tt=0;try{tt=t;}catch(e){return;}
+  if(g===op&&OPFALL>.01)return;
+  const d=(k)=>Math.hypot(J[k][0]-BASE[k][0],J[k][1]-BASE[k][1],J[k][2]-BASE[k][2]);
+  const act=Math.min(1,Math.max(d('lgl'),d('rgl'))/.12+Math.abs(J.pelvis[1]-BASE.pelvis[1])/.04+Math.abs(J.lank[0]-BASE.lank[0])/.06);
+  const amp=1-act;if(amp<=0)return;const ph=g===me?0:1.9;
+  const b=(.5+.5*Math.sin(tt*7.5+ph))*.022*amp;
+  for(const k of UPPER)J[k][1]-=b;J.lknee[0]+=b*.6;J.rknee[0]+=b*.6;J.lknee[1]-=b*.8;J.rknee[1]-=b*.8;
+  J.lheel[1]+=.006*amp;J.rheel[1]+=.02*amp;J.lank[1]+=.008*amp;J.rank[1]+=.012*amp;
+  const sw=Math.sin(tt*3.1+ph)*.012*amp;for(const k of["head","neck","lgl","rgl"])J[k][2]+=sw;}
+function setPose(g,J){
+  rhythm(g,J);const u=g.userData;u.J=J;
+  for(const [a,b,c] of u.segs){const A=V(J[a]),B=V(J[b]),d=B.clone().sub(A),L=d.length();
+    c.position.copy(A).add(B).multiplyScalar(.5);c.scale.set(1,L,1);c.quaternion.setFromUnitVectors(up,d.normalize());}
+  for(const k in u.balls)u.balls[k].position.copy(V(J[k]));
+  u.head.position.copy(V(J.head));u.pel.position.copy(V(J.pelvis));u.gl.l.position.copy(V(J.lgl));u.gl.r.position.copy(V(J.rgl));}
+/* 강조: 설명하는 부위만 검정 */
+function hl(g,keys){const u=g.userData,s=new Set(keys);
+  for(const [a,b,c] of u.segs)c.material=(s.has(a)&&s.has(b))?HL:u.m;
+  for(const k in u.balls)u.balls[k].material=s.has(k)?HL:u.m;
+  u.head.material=s.has('head')?HL:u.m;}
+const BASE={ltoe:[.1,.035,-.01],lheel:[-.12,.04,-.01],lank:[-.07,.1,-.01],lknee:[.04,.47,-.04],lhip:[-.22,.86,.03],
+ rtoe:[-.5,.035,.31],rheel:[-.7,.045,.39],rank:[-.66,.1,.37],rknee:[-.47,.46,.34],rhip:[-.36,.86,.29],
+ pelvis:[-.29,.88,.16],chest:[-.16,1.3,.13],neck:[-.11,1.49,.12],head:[-.08,1.62,.11],
+ lsh:[-.06,1.39,-.05],rsh:[-.25,1.39,.31],lel:[.02,1.17,-.04],rel:[-.12,1.15,.32],lgl:[.13,1.52,0],rgl:[.04,1.52,.21]};
+const UPPER=["pelvis","chest","neck","head","lsh","rsh","lel","rel","lgl","rgl","lhip","rhip"];
+const J0=()=>{const J={};for(const k in BASE)J[k]=BASE[k].slice();return J;};
+const up3=(J,dx,dy,dz=0)=>{for(const k of UPPER){J[k][0]+=dx;J[k][1]+=dy;J[k][2]+=dz;}};
+const knees=(J,a)=>{J.lknee[0]+=.16*a;J.rknee[0]+=.16*a;J.lknee[1]-=.2*a;J.rknee[1]-=.2*a;};
+function armTo(J,sd,tgt,a,reach=.78){
+  const S0=V(J[sd+'sh']),G0=V(J[sd+'gl']);let d=tgt.clone().sub(S0);if(d.length()>reach)d.setLength(reach);
+  const G=G0.clone().lerp(S0.clone().add(d),a),ext=G.distanceTo(S0)/reach;
+  const E=S0.clone().lerp(G,.5);E.y-=.1*(1-ext);E.z+=(sd==='l'?-.06:.06)*(1-ext);
+  J[sd+'gl']=G.toArray();J[sd+'el']=E.toArray();}
+const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const hump=(t,a,b,c)=>ez((t-a)/(b-a))*(1-ez((t-b)/(c-b)));
+/* 인물 */
+const me=doll(ME,GLV);S.add(me);
+const opYaw=new T.Group(),opIn=new T.Group(),op=doll(OP,OPG);opYaw.add(opIn);opIn.add(op);S.add(opYaw);
+const headW=g=>g.localToWorld(V(g.userData.J.head));
+setPose(me,J0());setPose(op,J0());
+/* 상대를 내 쪽으로: 위치 x, z, 고개 돌림 */
+function placeOp(x,z=0,yaw=0){opYaw.position.set(x,0,z);opYaw.rotation.y=Math.PI+yaw;}
+/* 다운: 'back' 뒤로, 'side' 상대의 오른쪽으로 */
+function fallOp(f,how){OPFALL=f||0;const th=f*1.3;
+  if(how==='side'){const py=.1,pz=.42;opIn.rotation.set(th,0,0);opIn.position.set(0,py-(py*Math.cos(th)-pz*Math.sin(th)),pz-(py*Math.sin(th)+pz*Math.cos(th)));}
+  else{const px=-.62,py=.1;opIn.rotation.set(0,0,th);opIn.position.set(px-(px*Math.cos(th)-py*Math.sin(th)),py-(px*Math.sin(th)+py*Math.cos(th)),0);}}
+/* 바닥 표시 */
+const blk=o=>new T.MeshBasicMaterial({color:0x111418,transparent:true,opacity:o});
+function floorRing(r1,r2,sx=1,sz=1){const m=new T.Mesh(new T.RingGeometry(r1,r2,48),blk(0));m.rotation.x=-Math.PI/2;m.scale.set(sx,sz,1);m.position.y=.005;S.add(m);return m;}
+const axis=floorRing(.15,.19),tgt=floorRing(.09,.13,2,1.2),foot1=floorRing(.075,.095,2.1,1),foot2=floorRing(.075,.095,2.1,1);
+const arcM=blk(0);let arc=new T.Mesh(new T.RingGeometry(.66,.72,48,1,0,.001),arcM);arc.rotation.x=-Math.PI/2;arc.position.y=.006;S.add(arc);
+const widthBar=new T.Mesh(new T.BoxGeometry(.03,.01,.5),blk(0));widthBar.position.set(-.31,.01,.19);S.add(widthBar);
+/* 링 로프 */
+const ropes=new T.Group();
+for(const y of[.5,.9,1.3]){const r=new T.Mesh(new T.CylinderGeometry(.018,.018,4.4,10),mk(0x2b2b2e));r.rotation.x=Math.PI/2;r.position.set(-1.75,y,0);r.castShadow=true;ropes.add(r);}
+for(const z of[-2.2,2.2]){const p=new T.Mesh(new T.CylinderGeometry(.06,.06,1.5,16),mk(0x2b2b2e));p.position.set(-1.75,.75,z);ropes.add(p);}
+S.add(ropes);
+function marksOff(){for(const m of[axis,tgt,foot1,foot2])m.material.opacity=0;arcM.opacity=0;widthBar.material.opacity=0;}
+function setArc(cx,cz,r,a0,len){arc.geometry.dispose();arc.geometry=new T.RingGeometry(r-.03,r+.03,48,1,a0,len+.0001);arc.position.set(cx,.006,cz);}
+const RF=[-.6,.34],RFR=Math.hypot(RF[0],RF[1]),RFA=Math.atan2(-RF[1],RF[0]);
+/* 공통: 상대가 나를 향해 주먹 */
+function opPunch(JO,sd,a,reach=.82,dz=0){if(a<=0)return;const h=headW(me);h.z+=dz;armTo(JO,sd,op.worldToLocal(h),a,reach);}
+function twist(J,ang,hipAng){const px=J.pelvis[0],pz=J.pelvis[2];
+  const rot=(k,t)=>{const x=J[k][0]-px,z=J[k][2]-pz,c=Math.cos(t),s=Math.sin(t);J[k][0]=px+x*c+z*s;J[k][2]=pz-x*s+z*c;};
+  for(const k of["chest","neck","head","lsh","rsh","lel","rel","lgl","rgl"])rot(k,ang);for(const k of["lhip","rhip"])rot(k,hipAng);}
+function punchL(J,tgt,a,reach=.8){if(a<=0)return;twist(J,-.22*a,-.1*a);J.lsh[1]+=.035*a;J.head[1]-=.01*a;armTo(J,'l',tgt,a,reach);}
+function punchR(J,tgt,a,reach=.86){if(a<=0)return;twist(J,.62*a,.42*a);J.rheel[1]+=.06*a;J.rank[1]+=.035*a;J.rknee[0]+=.07*a;J.rknee[2]-=.04*a;J.rsh[1]+=.02*a;armTo(J,'r',tgt,a,reach);}
+
+const TOP=["chest","neck","head","lsh","rsh","lel","rel","lgl","rgl"];
+function bendYZ(J,th){const py=J.pelvis[1],pz=J.pelvis[2],c=Math.cos(th),sn=Math.sin(th);for(const k of TOP){const y=J[k][1]-py,z=J[k][2]-pz;J[k][2]=pz+z*c+y*sn;J[k][1]=py-z*sn+y*c;}}
+function bendXY(J,th){const px=J.pelvis[0],py=J.pelvis[1],c=Math.cos(th),sn=Math.sin(th);for(const k of TOP){const x=J[k][0]-px,y=J[k][1]-py;J[k][0]=px+x*c+y*sn;J[k][1]=py-x*sn+y*c;}}
+// 슬립: 무릎을 굽혀 낮추고, 골반은 디딤발 쪽으로 조금만, 상체를 옆으로 기울이며 같은 방향으로 몸통 회전. 골반이 옆으로 미끄러지지 않는다.
+function slipR(J,a,side=1){if(a<=0)return;const d=.07*a;up3(J,-.02*side*a,-d,.05*side*a);
+  J.lknee[0]+=.1*a;J.rknee[0]+=.1*a;J.lknee[1]-=.07*a;J.rknee[1]-=.07*a;J.lknee[2]+=.025*side*a;J.rknee[2]+=.025*side*a;
+  bendYZ(J,.3*side*a);twist(J,-.2*side*a,-.08*side*a);bendXY(J,.06*a);}
+// 더킹: 엉덩이를 뒤로 빼며 무릎으로 앉고, 상체는 살짝 앞으로. 등은 굽히지 않는다.
+function duckD(J,a,wz=0){if(a<=0)return;up3(J,-.06*a,-.3*a,wz*a);knees(J,.95*a);bendXY(J,.2*a);}
+function myPunch(J,sd,a,reach=.8){if(a<=0)return;const tg=me.worldToLocal(headW(op));if(sd==='l')punchL(J,tg,a,reach);else punchR(J,tg,a,reach);}
+const lerpK=(J,k,T,a)=>{for(let i=0;i<3;i++)J[k][i]+=(T[i]-J[k][i])*a;};
+// 막기: 뒷손 손바닥을 코 앞으로 가져와 잽을 받는다(잽 받아내기). 같은 함수를 나와 상대 모두 쓴다(로컬 좌표가 같음).
+function catchR(J,a){if(a<=0)return;lerpK(J,'rgl',[.13,1.58,.1],a);lerpK(J,'rel',[-.03,1.24,.2],a*.7);}
+// 셸: 두 손을 이마·관자놀이로 올리고 팔꿈치를 모으고 턱을 당긴다.
+function shell(J,a){if(a<=0)return;lerpK(J,'lgl',[.06,1.63,.02],a);lerpK(J,'rgl',[.03,1.62,.2],a);lerpK(J,'lel',[.01,1.25,.03],a*.8);lerpK(J,'rel',[-.09,1.24,.25],a*.8);J.head[1]-=.03*a;J.head[0]-=.02*a;}
+const gloveW=(g,k)=>g.localToWorld(V(g.userData.J[k]));
+function myPunchTo(J,sd,W,a,reach){if(a<=0)return;const tg=me.worldToLocal(W.clone());if(sd==='l')punchL(J,tg,a,reach);else punchR(J,tg,a,reach);}
+function opPunchTo(JO,sd,W,a,reach=.82){if(a<=0)return;armTo(JO,sd,op.worldToLocal(W.clone()),a,reach);}
+function hitOp(JO,a,b,side=0){up3(JO,-.03*a-.07*b,0,side*(.03*a+.06*b));JO.head[0]-=.04*a+.07*b;JO.head[2]+=side*(.05*a+.08*b);}
+
+/* ── 장면들 ── */
+const SC={
+stance:{nav:'자세',title:'자세: 무너지지 않는 기본 틀',dur:9,slow:[],bounds:[2.2,4.4,6.6],
+  caps:['두 발은 어깨너비보다 한 뼘 넓게','뒷발 뒤꿈치는 살짝 들어요','무릎은 살짝 굽혀요','주먹은 볼 옆, 턱은 당겨요'],
+  steps:['두 발은 어깨너비보다 한 뼘 넓게. 오른손잡이는 왼발이 앞.','뒷발 뒤꿈치는 종이 한 장 들어갈 만큼만 살짝.','무릎은 살짝 굽혀요. 쭉 펴면 밀릴 때 넘어져요.','주먹은 볼 옆, 팔꿈치는 몸통 옆, 턱은 당겨요.'],
+  why:'<h2>왜 이 자세일까?</h2><p><b>넓은 발</b>은 앞뒤·옆에서 밀어도 버티는 기둥이에요. <b>살짝 든 뒤꿈치</b>는 바로 움직일 수 있는 스프링이고, <b>굽힌 무릎</b>은 충격을 받아 주는 쿠션이에요.</p><div class="ana"><small>이렇게 기억해요</small><b>달리기 출발선</b>에 선 자세처럼. 언제든 튀어 나갈 수 있게 준비된 몸이에요.</div>',
+  view:'side',orbit:true,
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;const J=J0();up3(J,0,0);
+    const st=t<2.2?0:t<4.4?1:t<6.6?2:3;
+    hl(me,[['ltoe','lheel','rtoe','rheel'],['rheel','rtoe','rank'],['lknee','rknee','lhip','rhip','lank','rank'],['lgl','rgl','lel','rel','lsh','rsh','head']][st]);
+    me.userData.gl.l.material=me.userData.gl.r.material=GLV;
+    if(st===1){J.rheel[1]+=.03;}
+    setPose(me,J);marksOff();widthBar.material.opacity=st===0?.8:0;return st;}},
+onetwo:{nav:'원투',title:'원투: 들어가며 잽 → 스트레이트',dur:6.4,slow:[[1.0,2.4]],bounds:[1.0,1.7,2.6],
+  caps:['잽 거리 반 걸음 밖에서 가드','원: 앞발을 내디디며 잽. 상대는 뒷손으로 막아요','투: 잽이 돌아오는 순간 스트레이트','뒷발 먼저 빠져, 잽 거리 바로 밖으로'],
+  steps:['상대와 잽 거리. 가드를 올리고 상대 얼굴을 봐요.','원: 앞발을 한 뼘 내디디며 잽. 상대가 뒷손으로 막아도 괜찮아요. 잽은 상대의 손과 눈을 묶어 두는 일이에요.','투: 상대 손이 제자리로 돌아오기 전에, 뒷발 뒤꿈치를 돌리며 허리째 스트레이트.','치고 그 자리에 서 있지 않아요. 뒷발 먼저 한 걸음 빠지고 앞발이 따라와요. 상대 주먹이 닿지 않는 잽 거리 바로 밖에서 다시 가드. 빠질 때 턱은 당겨요.'],
+  why:'<h2>왜 걸어 들어가며 칠까?</h2><p>제자리 잽은 상대가 반 발만 물러나도 닿지 않아요. <b>앞발과 잽이 같이 도착</b>하면 거리가 줄고, 체중이 실려요.</p><div class="ana"><small>이렇게 기억해요</small><b>문을 노크</b>할 때 한 발 다가가며 두드리는 것처럼.</div>',
+  view:'side',
+  run(t){opYaw.visible=true;ropes.visible=false;fallOp(0);hl(me,[]);
+    const J=J0();const px=walk(J,t,[[1.0,.6,.3],[2.75,.65,-.3]]);me.position.set(px,0,0);
+    const ob=.12*ez((t-1.5)/.7);placeOp(.66+ob);
+    const j=hump(t,1.05,1.35,1.75),s=hump(t,1.62,1.95,2.4),ex=hump(t,2.75,3.05,3.5);up3(J,.04*j+.12*s-.04*ex,0);J.head[1]-=.02*ex;
+    const JO=J0();catchR(JO,hump(t,1.0,1.3,2.05));hitOp(JO,.4*hump(t,1.3,1.4,1.75),hump(t,1.9,2.02,2.6));setPose(op,JO);
+    me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);const cw=gloveW(op,'rgl');cw.x-=.19;myPunchTo(J,'l',cw,j,.82);myPunch(J,'r',s,.88);
+    if(t>1&&t<1.6)hl(me,['ltoe','lheel','lank']);if(s>.05)hl(me,['rheel','rtoe','rank']);setPose(me,J);marksOff();return t<1?0:t<1.7?1:t<2.6?2:3;}},
+onetwoone:{nav:'원투원',title:'원투원: 스텝 잽 → 스트레이트 → 스텝 잽',dur:7.6,slow:[[1.0,3.4]],bounds:[1.0,1.7,2.5,3.4],
+  caps:['잽 거리 반 걸음 밖에서 가드','원: 스텝 잽. 상대는 뒷손으로 막아요','투: 스트레이트. 상대는 두 손으로 막으며 밀려요','다시 원: 가드를 푸는 순간, 한 발 더 들어가며 잽','치고 나면 뒷발 먼저 빠져 거리 밖으로'],
+  steps:['상대와 잽 거리. 가드를 올려요.','원: 앞발을 한 뼘 내디디는 순간 잽이 닿아요.','투: 뒤꿈치를 돌리며 스트레이트. 뒷발이 따라와요.','다시 원: 상대가 물러난 만큼 한 발 더 들어가며 잽. 몸은 제자리 자세로.','원투원은 제자리가 아니라 앞으로 가며 쳐요. 상대가 물러나도 거리가 유지돼요.'],
+  why:'<h2>왜 원투원일까?</h2><p>상대는 원투를 맞으면 <b>뒤로 물러나요</b>. 마지막 원을 한 발 들어가며 쳐야 물러난 상대에게 닿아요.</p><div class="ana"><small>이렇게 기억해요</small><b>하나-둘-셋 계단</b>을 오르듯 앞으로. 셋째 계단에서 넘어지지 않게.</div>',
+  view:'side',
+  run(t){opYaw.visible=true;ropes.visible=false;fallOp(0);hl(me,[]);
+    const J=J0();const px=walk(J,t,[[1.0,.6,.3],[2.55,.6,.24],[3.55,.65,-.34]]);me.position.set(px,0,0);
+    const ob=.12*ez((t-1.5)/.7)+.2*ez((t-2.3)/.6);placeOp(.66+ob);
+    const j1=hump(t,1.05,1.35,1.7),s=hump(t,1.7,2.0,2.4),j2=hump(t,2.6,2.9,3.3);up3(J,.04*(j1+j2)+.12*s,0);
+    const JO=J0();catchR(JO,hump(t,1.0,1.3,1.75));shell(JO,hump(t,1.75,1.98,2.7));hitOp(JO,.4*hump(t,1.3,1.4,1.75)+hump(t,2.85,2.95,3.4),.5*hump(t,1.95,2.07,2.6));setPose(op,JO);
+    me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);const cw=gloveW(op,'rgl');cw.x-=.19;const sw=gloveW(op,'lgl').add(gloveW(op,'rgl')).multiplyScalar(.5);sw.x-=.19;
+    myPunchTo(J,'l',cw,j1,.82);myPunch(J,'l',j2,.82);myPunchTo(J,'r',sw,s,.88);
+    if((t>1&&t<1.6)||(t>2.55&&t<3.15))hl(me,['ltoe','lheel','lank']);if(s>.05)hl(me,['rheel','rtoe','rank']);setPose(me,J);
+    marksOff();return t<1?0:t<1.7?1:t<2.5?2:t<3.4?3:4;}},
+slip:{nav:'슬립',title:'슬립 → 바로 원투',dur:7.6,slow:[[1.0,2.3]],bounds:[1.0,1.6,2.3,3.4],
+  caps:['상대가 잽 거리에서 압박해요','상대 잽! 무릎을 굽히며 머리를 오른쪽 아래로','주먹은 머리 옆을 지나가요','낮은 채로 잽, 일어서며 스트레이트','다운. 피한 순간이 타이밍이에요'],
+  steps:['상대가 잽 거리에서 압박해요. 끝까지 눈을 떠요.','곧게 오는 잽은 옆으로. 무릎을 굽히며 머리를 주먹 하나만큼 오른쪽 아래로.','상대 주먹은 내 머리가 있던 자리로 빗나가요.','피한 낮은 자세 그대로 잽, 일어서며 스트레이트.','상대 팔이 뻗어 있는 동안은 상대 얼굴이 비어 있어요.'],
+  why:'<h2>왜 바로 원투일까?</h2><p>상대가 주먹을 뻗은 순간, 그 팔은 아직 돌아오지 않았어요. <b>피하고 멈추면</b> 상대는 다시 가드를 올려요.</p><div class="ana"><small>이렇게 기억해요</small><b>피구</b>처럼. 공을 피하고 바로 던지면 맞히기 쉬워요.</div>',
+  view:'back',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;placeOp(.74-.24*ez((t-.85)/.45));hl(me,[]);
+    const sl=hump(t,1.05,1.35,2.6),j=hump(t,2.3,2.52,2.85),s=hump(t,2.8,3.1,3.5);
+    const k=ez((t-3.5)/.5),f=ez((t-3.85)/.85);fallOp(f,'back');
+    const J=J0();up3(J,.06*j+.12*s,0);slipR(J,sl,1);
+    me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    myPunch(J,'l',j,.86);myPunch(J,'r',s,.92);
+    if(sl>.3&&j<.1)hl(me,['head','neck','lknee','rknee']);setPose(me,J);
+    const oj=hump(t,1.0,1.35,1.9);const JO=J0();up3(JO,.05*oj,-.38*k*(1-f*.8));knees(JO,k*(1-f*.85));
+    if(oj>0){const h=V(BASE.head);me.localToWorld(h);armTo(JO,'l',op.worldToLocal(h),oj,.85);}
+    hitOp(JO,hump(t,2.48,2.58,3.0),hump(t,3.05,3.18,3.8));for(const g of['lgl','rgl'])JO[g][1]-=.25*k;setPose(op,JO);
+    marksOff();return t<1?0:t<1.6?1:t<2.3?2:t<3.5?3:4;}},
+duck:{nav:'더킹',title:'더킹 → 일어서며 원투',dur:7.6,slow:[[1.0,2.4]],bounds:[1.0,1.7,2.4,3.5],
+  caps:['상대가 훅 거리까지 들어와요','상대 훅! 무릎을 굽혀 아래로','훅은 머리 위로 지나가요','일어서며 원투','다운. 휘어 오는 주먹은 아래로'],
+  steps:['상대가 가까이 들어와요. 이 거리에서는 훅이 와요.','휘어 오는 주먹은 아래로. 허리 말고 무릎을 굽혀 내려가요.','훅이 머리 위로 지나가요. 가드는 그대로, 눈은 상대.','무릎을 펴며 일어서는 힘으로 원투.','상대는 훅을 휘두른 쪽으로 몸이 열려 있어요.'],
+  why:'<h2>왜 아래로일까?</h2><p>훅은 옆에서 둥글게 와요. 옆으로 피하면 따라오지만, <b>아래로 내려가면</b> 주먹이 머리 위로 지나가요. <b>직선은 옆으로, 곡선은 아래로.</b></p><div class="ana"><small>이렇게 기억해요</small><b>줄넘기 줄</b>이 머리 위로 올 때 쪼그려 앉는 것처럼.</div>',
+  view:'back',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;placeOp(.56-.24*ez((t-.8)/.4));hl(me,[]);
+    const dk=hump(t,1.08,1.42,2.4),j=hump(t,2.4,2.62,2.95),s=hump(t,2.9,3.2,3.6);
+    const k=ez((t-3.6)/.5),f=ez((t-3.95)/.85);fallOp(f,'back');
+    const J=J0();up3(J,.06*j+.12*s,0);duckD(J,dk,-.08);
+    me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    myPunch(J,'l',j,.86);myPunch(J,'r',s,.92);
+    if(dk>.3)hl(me,['lknee','rknee','lhip','rhip','lank','rank']);setPose(me,J);
+    /* 상대 왼훅: 팔꿈치를 굽힌 채 어깨 높이에서 옆 → 앞으로 수평 회전 */
+    const act=hump(t,.95,1.12,2.05),hk=ez((t-1.02)/.62);
+    const JO=J0();up3(JO,.03*act,-.38*k*(1-f*.8),.06*act*hk);knees(JO,k*(1-f*.85));
+    if(act>0){const S0=V(JO.lsh),th=(85-115*hk)*Math.PI/180,R=.56;
+      const G=new T.Vector3(S0.x+R*Math.cos(th),BASE.head[1]+.02,S0.z-R*Math.sin(th)),E=new T.Vector3(S0.x+.27*Math.cos(th+.85),BASE.head[1]-.02,S0.z-.27*Math.sin(th+.85));
+      JO.lgl=V(JO.lgl).lerp(G,act).toArray();JO.lel=V(JO.lel).lerp(E,act).toArray();}
+    hitOp(JO,hump(t,2.58,2.68,3.1),hump(t,3.15,3.28,3.9));for(const g of['lgl','rgl'])JO[g][1]-=.25*k;setPose(op,JO);
+    marksOff();return t<1?0:t<1.7?1:t<2.4?2:t<3.6?3:4;}},
+pivot:{nav:'피벗',title:'피벗: 앞발 바깥 진입 → 옆 잡기',dur:8.1,slow:[[1,2.55]],bounds:[1.0,1.5,1.7,2.4,2.85,4.0],
+  caps:['상대가 정면에서 압박해요','상대 스트레이트! 앞발을 오른쪽 앞, 바닥 동그라미로','들어간 앞발에 체중을 실어요','앞발을 축으로 뒷발을 오른쪽으로 돌려요','옆을 잡았어요. 상대 눈앞에서 내가 사라졌어요','광대가 보이면 원투!','다운. 이게 피벗의 힘이에요'],
+  steps:['상대가 정면에서 밀고 들어와요. 정면은 상대가 치기 가장 좋은 자리예요.','상대가 스트레이트를 뻗는 순간, <b>앞발을 오른쪽 앞으로</b>. 바닥의 동그라미, 상대 앞발보다 더 깊고 바깥이에요. 발은 바닥을 스치듯 낮게.','들어간 앞발에 체중. 앞꿈치(엄지발가락 뿌리)로 서요.','그 앞발을 축으로 <b>뒷발을 오른쪽으로</b> 크게. 몸이 상대 옆을 보게 돼요.','상대 눈앞에서는 내가 사라졌어요. 상대는 나를 찾으려 몸부터 돌려야 해요.','상대 <b>광대</b>가 보이는 그 짧은 순간이 <b>타이밍</b>. 잽 → 스트레이트.','준비 안 된 순간에 맞은 주먹은 충격이 커요. 경기에서 다운이 나오는 대표적인 장면이에요.'],
+  why:'<h2>왜 피벗을 할까?</h2><p><b>1. 정면은 상대가 치기 가장 좋은 자리예요.</b> 주먹은 앞으로 곧게 나가요.</p><p><b>2. 상대 앞발 바깥은 상대 오른손에서 가장 먼 자리예요.</b> 그 옆으로 들어가 몸을 돌리면 상대 정면에서 내가 사라져요.</p><p><b>3. 상대가 나를 찾아 도는 동안은 상대가 치지 못해요.</b> 이 짧은 순간이 <b>타이밍</b>이에요.</p><div class="ana"><small>이렇게 기억해요</small><b>투우사</b>처럼. 소가 달려오면 옆으로 비켜서고, 소가 방향을 바꾸는 사이에 기회가 생겨요.</div>',
+  view:'back',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;hl(me,[]);
+    const lunge=ez((t-1.0)/.45)*.2;placeOp(1.3-ez(t)*.3-lunge-ez((t-1.5)/.8)*.08,0,ez((t-2.75)/1.4)*.35);
+    const os=hump(t,1.0,1.42,1.95),h1=hump(t,3.07,3.19,3.65),h2=hump(t,3.55,3.68,4.25),k=ez((t-3.85)/.6);fallOp(ez((t-4.25)/.85),'side');
+    const step=ez((t-1.0)/.5),u=ez((t-1.7)/.7),w=hump(t,1.5,1.7,2.6),b=Math.sin(Math.PI*u),ANG=75*Math.PI/180;
+    const J=J0();up3(J,.05*w,-.035*b-.015*w+0);
+    J.lknee[0]+=.03*b+.02*w;J.rknee[0]+=.03*b;for(const q of['rtoe','rheel','rank'])J[q][1]+=.06*b;J.lheel[1]+=.045*(b+w*.4);J.lank[1]+=.03*(b+w*.4);
+    const lift=Math.sin(Math.PI*step)*.05;for(const q of['ltoe','lheel','lank'])J[q][1]+=lift;
+    const j=hump(t,2.85,3.11,3.4),s=hump(t,3.3,3.61,4.0);up3(J,.06*j+.2*s,0);
+    me.position.set(.95*step,0,.45*step);me.rotation.y=u*ANG;me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    myPunch(J,'l',j);myPunch(J,'r',s,.9);
+    if(t>1&&t<2.45)hl(me,t<1.7?['ltoe','lheel','lank']:['rtoe','rheel','rank']);
+    setPose(me,J);
+    const fp=ez((t-4.25)/.85);const JO=J0();up3(JO,.06*os,0-.38*k*(1-fp*.8));knees(JO,k*(1-fp*.85));opPunch(JO,'r',os,.8);
+    for(const q of UPPER)JO[q][2]+=.03*h1+.07*h2;JO.head[2]+=.05*h1+.09*h2;for(const g of['lgl','rgl'])JO[g][1]-=.25*k;setPose(op,JO);
+    marksOff();foot1.position.set(-.6,.004,.34);foot2.position.set(-.02,.004,0);foot1.material.opacity=foot2.material.opacity=t>1.2?.5:0;
+    tgt.position.set(.99,.005,.45);tgt.material.opacity=t>.5&&t<1.55?.9:0;
+    axis.position.set(me.position.x,.005,me.position.z);axis.material.opacity=t>1.45&&t<2.45?.9:0;
+    setArc(me.position.x,me.position.z,RFR,RFA,u*ANG);arcM.opacity=t>1.7?.85:0;
+    return t<1?0:t<1.5?1:t<1.7?2:t<2.4?3:t<2.85?4:t<4?5:6;}},
+ropes:{nav:'로프 탈출',title:'로프에 몰리지 않기: 옆으로 빠지기',dur:7.4,slow:[[1.7,3.0]],bounds:[1.7,2.3,3.0,4.2],
+  caps:['상대가 밀고 와요. 뒤로만 가면…','등 뒤에 로프! 더 갈 곳이 없어요','오른쪽으로 한 발, 그리고 피벗','상대는 로프 쪽, 나는 링 가운데','다시 마주 보고 가드'],
+  steps:['상대가 잽을 내며 밀고 와요. 일직선으로 뒤로만 가면 금방 로프에 닿아요.','등이 로프에 닿으면 도망갈 곳이 없어요. 여기서 맞으면 가장 위험해요.','상대 잽에 맞춰 <b>오른쪽으로 한 발</b> 빠지고, 앞발을 축으로 뒷발을 돌려요.','상대는 로프 쪽을 보고, 나는 링 가운데로 나왔어요.','몸을 돌려 다시 마주 보고 가드. 이제 내가 공간을 가졌어요.'],
+  why:'<h2>왜 옆으로일까?</h2><p>뒤로 가는 만큼 상대는 앞으로 오면 돼요. <b>옆으로 빠지면</b> 상대는 방향부터 바꿔야 해요.</p><div class="ana"><small>이렇게 기억해요</small><b>복도에서 달려오는 사람</b>을 피할 때처럼. 뒤로 뛰지 않고 옆으로 비켜서요.</div>',
+  view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=true;hl(me,[]);fallOp(0);
+    const back=ez(t/1.6)*.95,sideS=ez((t-2.3)/.45),u=ez((t-2.6)/.6);
+    me.position.set(-back+.05*sideS,0,.5*sideS);me.rotation.y=u*.9;
+    const lean=ez((t-2.3)/.5)*.35;placeOp(.5-back-lean+.1,0,ez((t-3.3)/1.0)*.9);
+    const oj=hump(t,2.2,2.5,2.95)+hump(t,.6,.85,1.2);
+    const J=J0();up3(J,0,0);if(t>2.3&&t<3.1)hl(me,['ltoe','lheel','lank','rtoe','rheel','rank']);setPose(me,J);
+    me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    const JO=J0();up3(JO,.05*oj,0);if(oj>0)armTo(JO,'l',op.worldToLocal(t<2?headW(me):V([-.95+BASE.head[0],BASE.head[1],BASE.head[2]])),oj,.8);setPose(op,JO);
+    marksOff();return t<1.7?0:t<2.3?1:t<3.0?2:t<4.2?3:4;}},
+mass:{nav:'매스 스파링',title:'매스 스파링: 힘 30%',dur:7,slow:[],bounds:[1.4,2.8,4.2,5.4],pow:true,
+  caps:['잽 거리 반 걸음 밖. 힘은 30%','내 잽, 상대가 뒷손으로 받아요','상대 잽은 내 뒷손 손바닥으로 받아요','가볍게 원투, 상대는 두 손으로 막아요','끝나면 글러브 터치'],
+  steps:['잽 거리에서 시작. 힘은 30%, 하이파이브 세기예요.','내 잽이 얼굴에 닿으면 바로 볼로 돌아와요. 밀어 넣지 않아요.','상대 잽도 받아 줘요. 가드를 올리고 눈은 상대.','가볍게 원투. 이기는 게 아니라 움직임을 익히는 거예요.','끝나면 글러브 터치. “고마워요” 한마디.'],
+  why:'<h2>왜 30%일까?</h2><p>힘을 빼야 <b>눈이 열려요</b>. 세게 치려고 하면 상대 주먹이 안 보여요. 상대가 세게 오면 “조금만 약하게요”라고 말해도 괜찮아요.</p><div class="ana"><small>이렇게 기억해요</small><b>탁구공 주고받기</b>처럼. 상대가 받아칠 수 있게 보내요.</div>',
+  view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;fallOp(0);hl(me,[]);
+    const mj=hump(t,1.4,1.62,1.95),oj=hump(t,2.8,3.02,3.35),m1=hump(t,4.2,4.4,4.7),m2=hump(t,4.65,4.9,5.2),gt=hump(t,5.6,6.0,6.6);
+    placeOp(.64-.16*oj);const J=J0();const st1=Math.max(mj,m1,m2);stepMove(J,ez(st1*1.6),ez(st1*1.6-.5),st1>0?.16:0,0,true);up3(J,.03*(mj+m1)+.05*m2,0);me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    catchR(J,hump(t,2.7,2.98,3.5));
+    const JO=J0();catchR(JO,hump(t,1.3,1.58,2.1)+hump(t,4.1,4.38,4.75));shell(JO,hump(t,4.6,4.85,5.35));setPose(op,JO);opYaw.updateMatrixWorld(true);
+    const c1=gloveW(op,'rgl');c1.x-=.19;const c2=gloveW(op,'lgl').add(gloveW(op,'rgl')).multiplyScalar(.5);c2.x-=.19;
+    myPunchTo(J,'l',c1,Math.max(mj,m1),.8);myPunchTo(J,'r',c2,m2,.84);
+    if(gt>0){const g=new T.Vector3(.33,1.4,0);armTo(J,'l',g,gt,.8);}
+    setPose(me,J);
+    up3(JO,.03*oj,0);me.updateMatrixWorld(true);const mc=gloveW(me,'rgl');mc.x+=.19;opPunchTo(JO,'l',mc,oj,.8);
+    if(gt>0){const g=op.worldToLocal(new T.Vector3(.33,1.4,0));armTo(JO,'l',g,gt,.8);}
+    setPose(op,JO);marksOff();return t<1.4?0:t<2.8?1:t<4.2?2:t<5.4?3:4;}}
+};
+
+/* ── 훈련 장면(드릴) ── */
+const LJ=V([.7,1.5,0]),LS=V([.68,1.48,.08]);
+function shadowPunch(J,j,st,lean=true){if(lean)up3(J,.04*j+.08*st,0);punchL(J,LJ,j);punchR(J,LS,st);}
+function stepMove(J,a1,a2,dx,dz,leadFirst){/* 먼저 가는 발(a1) → 따라오는 발(a2) */
+  const fx=dx*(leadFirst?a1:a2),fz=dz*(leadFirst?a1:a2),bx=dx*(leadFirst?a2:a1),bz=dz*(leadFirst?a2:a1);
+  for(const q of['ltoe','lheel','lank'])J[q][0]+=fx-bx*0,J[q][2]+=fz;for(const q of['rtoe','rheel','rank'])J[q][0]+=bx,J[q][2]+=bz;
+  J.lknee[0]+=fx*.8;J.lknee[2]+=fz*.8;J.rknee[0]+=bx*.8;J.rknee[2]+=bz*.8;up3(J,(fx+bx)/2,0,(fz+bz)/2);
+  for(const q of['ltoe','lheel','lank'])J[q][1]+=Math.sin(Math.PI*(leadFirst?a1:a2))*.035;for(const q of['rtoe','rheel','rank'])J[q][1]+=Math.sin(Math.PI*(leadFirst?a2:a1))*.035;}
+
+/* 여러 걸음을 순서대로: [[시작, 길이, 거리(앞+)], ...] → 완료한 거리 합을 돌려줌 */
+function walk(J,t,list){let px=0;for(const [a,d,dx] of list){if(t>=a+d){px+=dx;continue;}if(t>a){const p=(t-a)/d;stepMove(J,ez(p/.5),ez((p-.35)/.55),dx,0,dx>0);}break;}return px;}
+function cnt(n,tot){return `${n} / ${tot}`;}
+const NEUT=(()=>{const J=J0();for(const q of['rtoe','rheel','rank'])J[q][0]+=.42,J[q][2]-=.05;J.rknee[0]+=.38;J.rknee[1]+=.02;J.lknee[1]+=.02;
+  up3(J,.18,.03);J.lgl=[-.05,.98,-.1];J.rgl=[-.1,.98,.45];J.lel=[-.05,1.18,-.08];J.rel=[-.1,1.18,.42];return J;})();
+const lerpJ=(A,B,a)=>{const J={};for(const k in A)J[k]=A[k].map((v,i)=>v+(B[k][i]-v)*a);return J;};
+/* 바닥 사각형(수건), 샌드백, 줄 */
+const sq=new T.Group();for(const [x,z,w,d] of [[.3,-.3,.62,.03],[.3,.3,.62,.03],[0,0,.03,.62],[.6,0,.03,.62]]){const b=new T.Mesh(new T.BoxGeometry(w,.012,d),mk(0x111418));b.position.set(x-.25,.006,z+.17);sq.add(b);}S.add(sq);
+const bag=new T.Group();{const c=new T.Mesh(new T.CylinderGeometry(.19,.19,1.0,28),mk(0x2b2b2e));c.position.y=-.6;c.castShadow=true;bag.add(c);const ch=new T.Mesh(new T.CylinderGeometry(.008,.008,.6,6),mk(0x555555));ch.position.y=0;bag.add(ch);}
+bag.position.set(.72,2.0,.06);S.add(bag);
+const line=new T.Mesh(new T.CylinderGeometry(.01,.01,4,8),mk(0x2b2b2e));line.rotation.z=Math.PI/2;line.position.set(.6,1.52,.12);S.add(line);
+function propsOff(){sq.visible=false;bag.visible=false;line.visible=false;}
+
+const STEP1={nav:'스텝·사각형',group:'훈련',title:'스텝: 밀고 따라오기 · 사각형',dur:9,slow:[],bounds:[2,4,6,8],
+  caps:['앞으로: 앞발 먼저, 뒷발이 따라와요','옆으로(오른쪽): 뒷발 먼저','뒤로: 뒷발 먼저, 앞발이 따라와요','옆으로(왼쪽): 앞발 먼저','사각형 한 바퀴 완성'],
+  steps:['앞으로 갈 땐 앞발 먼저 한 뼘, 뒷발이 같은 만큼 따라와요.','오른쪽으로 갈 땐 오른발(뒷발) 먼저.','뒤로 갈 땐 뒷발 먼저, 앞발이 따라와요.','왼쪽으로 갈 땐 왼발(앞발) 먼저.','바닥 수건 사각형을 한 바퀴. 두 발이 모이거나 엇갈리지 않게. 2분 × 3세트.'],
+  why:'<h2>왜 “가는 쪽 발 먼저”일까?</h2><p>가는 쪽 발이 먼저 가야 두 발이 <b>엇갈리지 않아요</b>. 발이 엇갈리는 순간 밀리면 넘어져요.</p><div class="ana"><small>이렇게 기억해요</small><b>자벌레</b>처럼. 앞이 먼저 가고, 뒤가 따라와요.</div>',view:'top',
+  run(t){return SC.step.run(Math.min(t,8.99));}};
+const SHADOW1={nav:'상상 쉐도우',group:'훈련',title:'실전 상상 쉐도우',dur:7.4,slow:[],bounds:[1.5,3.5,5.5],badge:()=>'상대가 있다고 상상',
+  caps:['잽으로 거리 재기','상대 주먹 → 슬립','바로 원투','한 걸음 앞으로 (맞았다고 상상하면)'],
+  steps:['상대가 앞에 있다고 생각하고 잽으로 거리를 재요.','상대 주먹이 왔다고 상상하고 슬립.','피한 자리에서 바로 원투.','맞았다고 상상하면 물러나지 말고 한 걸음 앞으로. 2분 × 3라운드.'],
+  why:'<h2>왜 상상일까?</h2><p>상대를 <b>구체적으로 그리면</b> 쉐도우가 스파링 연습이 돼요. 그냥 팔을 휘두르면 체조예요.</p>',view:'side',
+  run(t){return SC.shadow.run(Math.min(t,7.19));}};
+Object.assign(SC,{
+set3s:{nav:'3초 자세',group:'훈련',title:'스탠스 3초 만에 잡기',dur:6,slow:[],bounds:[1.5,3.5],badge:t=>t<1.5?'준비':t<3.5?`${Math.max(1,3-Math.floor((t-1.5)/0.67))}`:'자세 완성',
+  caps:['가드를 풀고 편하게 서요','하나, 둘, 셋 안에 자세','발 → 무릎 → 가드 순서로 완성'],
+  steps:['가드를 풀고 두 발을 모아 편하게 서요.','“시작” 소리에 3초 안에 자세를 잡아요. 뒷발을 뒤로 빼며 넓게.','발 → 무릎 → 가드 순서. 20번 반복 후 가드 유지 1분 × 3세트.'],
+  why:'<h2>왜 3초일까?</h2><p>몸이 자세를 <b>외우면</b> 맞거나 지쳐도 바로 돌아와요. 생각하지 않아도 되는 자세가 목표예요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();hl(me,[]);const a=ez((t-1.6)/1.6);setPose(me,lerpJ(NEUT,J0(),a));marksOff();return t<1.5?0:t<3.5?1:2;}},
+step1:STEP1,
+step:{nav:'스텝·사각형',group:'훈련',title:'스텝: 밀고 따라오기 · 사각형 · 피벗',dur:11,slow:[],bounds:[2,4,6,8,9.6],
+  caps:['앞으로: 앞발 먼저, 뒷발이 따라와요','옆으로(오른쪽): 뒷발 먼저','뒤로: 뒷발 먼저, 앞발이 따라와요','옆으로(왼쪽): 앞발 먼저','사각형 한 바퀴 완성','피벗: 앞발 축, 뒷발 오른쪽'],
+  steps:['앞으로 갈 땐 앞발 먼저 한 뼘, 뒷발이 같은 만큼 따라와요.','오른쪽으로 갈 땐 오른발(뒷발) 먼저.','뒤로 갈 땐 뒷발 먼저, 앞발이 따라와요.','왼쪽으로 갈 땐 왼발(앞발) 먼저.','바닥 수건 사각형을 한 바퀴. 두 발이 모이거나 엇갈리지 않게.','마지막에 앞발을 축으로 뒷발을 오른쪽으로 돌려 방향 바꾸기.'],
+  why:'<h2>왜 “가는 쪽 발 먼저”일까?</h2><p>가는 쪽 발이 먼저 가야 두 발이 <b>엇갈리지 않아요</b>. 발이 엇갈리는 순간 밀리면 넘어져요.</p><div class="ana"><small>이렇게 기억해요</small><b>자벌레</b>처럼. 앞이 먼저 가고, 뒤가 따라와요.</div>',view:'top',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();sq.visible=true;hl(me,[]);
+    const seg=[[0,2,.32,0,true],[2,4,0,.32,false],[4,6,-.32,0,false],[6,8,0,-.32,true]];let px=0,pz=0;const J=J0();
+    for(const [a,b,dx,dz,lf] of seg){if(t>=b){px+=dx;pz+=dz;continue;}if(t>a){const p=(t-a)/(b-a);stepMove(J,ez(p/.45),ez((p-.45)/.45),dx,dz,lf);if(t>a+.05)hl(me,lf?['ltoe','lheel','lank']:['rtoe','rheel','rank']);}break;}
+    me.position.set(px,0,pz);const u=hump(t,9.6,10.1,10.9);me.rotation.y=u*.8;if(u>0)hl(me,['rtoe','rheel','rank']);
+    setPose(me,J);marksOff();return t<2?0:t<4?1:t<6?2:t<8?3:t<9.6?4:5;}},
+jab10:{nav:'잽 10개',group:'훈련',title:'잽만 50개 (10개 × 5세트)',dur:8,slow:[],bounds:[2,4],badge:t=>`잽 ${Math.min(10,Math.floor(t/0.7)+1)} / 10`,
+  caps:['뻗고','돌아오고','같은 속도로'],
+  steps:['거울 앞에서 잽. 앞손을 곧게 뻗어요.','뻗은 속도 그대로 볼로 돌아와요.','10개 × 5세트, 세트 사이 30초. 치지 않는 손은 늘 볼에.'],
+  why:'<h2>왜 “돌아오기”가 중요할까?</h2><p>뻗은 손이 늦게 돌아오면 그 사이 얼굴이 비어요. <b>돌아오는 속도</b>가 잽의 절반이에요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();const p=(t%0.7)/0.7,j=t<7?hump(p,0,.3,.75):0;const J=J0();shadowPunch(J,j,0);hl(me,j>.05?['lsh','lel']:[]);setPose(me,J);marksOff();return p<.3?0:p<.6?1:2;}},
+shadow12:{nav:'원투 쉐도우',group:'훈련',title:'원투 쉐도우: 치고, 가드 확인',dur:6,slow:[],bounds:[1.5,3],
+  caps:['원','투 (뒤꿈치 돌리며)','가드 확인하고 다시'],
+  steps:['원: 잽.','투: 뒷발 뒤꿈치를 돌리며 스트레이트.','멈춰서 가드가 볼에 있는지 확인 → 다시 원투. 빠르기보다 모양!'],
+  why:'<h2>왜 멈추고 확인할까?</h2><p>쉐도우는 <b>모양</b>을 몸에 새기는 시간이에요. 빠르게 틀린 모양을 100번 하면 틀린 모양이 외워져요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();const p=t%3,j=hump(p,.2,.45,.75),st=hump(p,.75,1.05,1.45);const J=J0();shadowPunch(J,j,st);hl(me,p>1.6?['lgl','rgl','lel','rel','lsh','rsh']:[]);setPose(me,J);marksOff();return p<.75?0:p<1.6?1:2;}},
+bag:{nav:'샌드백',group:'훈련',title:'샌드백 원투: ‘탁-탁, 쉬고’',dur:6,slow:[],bounds:[1.5,3],badge:t=>{const p=t%1.5;return p<.4?'탁':p<.75?'탁':'쉬고';},
+  caps:['탁 (잽)','탁 (스트레이트)','쉬고, 가드'],
+  steps:['원: 잽이 샌드백에 “탁”.','투: 스트레이트가 “탁”. 뒷발 뒤꿈치 돌리기.','쉬고: 가드 확인. 2분 × 3세트, 마지막 30초만 빠르게.'],
+  why:'<h2>왜 박자일까?</h2><p>박자가 있으면 <b>숨</b>이 붙어요. 칠 때마다 “후” 하고 내쉬면 덜 지쳐요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();bag.visible=true;const p=t%1.5,j=hump(p,0,.18,.38),st=hump(p,.38,.58,.8);const J=J0();up3(J,.05*j+.1*st,0);
+    if(j>0)armTo(J,'l',V([.52,1.42,.05]),j);if(st>0){armTo(J,'r',V([.52,1.42,.1]),st,.86);J.rheel[1]+=.05*st;}
+    const hit=hump(p,.15,.2,.6)+hump(p,.55,.6,1.1)*1.4;bag.rotation.z=-.08*hit;if(st>.05)hl(me,['rheel','rtoe','rank']);setPose(me,J);marksOff();return p<.38?0:p<.8?1:2;}},
+mitt:{nav:'미트',group:'훈련',title:'코치님 미트: 원투원',dur:6,slow:[],bounds:[1.5,3],
+  caps:['원 → 코치님 왼쪽 미트','투 → 오른쪽 미트','다시 원'],
+  steps:['코치님이 미트를 대면 그곳으로 정확히. 원.','투: 뒤꿈치 돌리며 반대쪽 미트로.','다시 원. 코치님 “OK”가 나오면 통과 조건 하나 완료.'],
+  why:'<h2>왜 미트일까?</h2><p>미트는 <b>움직이는 목표</b>예요. 거리와 타이밍을 코치님이 바로 고쳐 줘요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;propsOff();placeOp(.5);fallOp(0);hl(me,[]);
+    const p=t%2,j1=hump(p,.2,.4,.65),st=hump(p,.65,.9,1.15),j2=hump(p,1.15,1.35,1.6);me.position.set(.06*Math.sin(Math.PI*ez(p/1.6)),0,0);
+    const JO=J0();JO.lgl=[.12,1.5,-.12];JO.rgl=[.12,1.5,.32];JO.lel=[-.02,1.28,-.12];JO.rel=[-.08,1.28,.36];setPose(op,JO);opYaw.updateMatrixWorld(true);
+    const J=J0();up3(J,.05*(j1+j2)+.12*st,0);me.updateMatrixWorld(true);
+    const ml=me.worldToLocal(op.localToWorld(V(JO.rgl))),mr=me.worldToLocal(op.localToWorld(V(JO.lgl)));
+    punchL(J,ml,Math.max(j1,j2),.82);punchR(J,mr,st,.88);setPose(me,J);marksOff();return p<.65?0:p<1.15?1:2;}},
+catch:{nav:'잽 받기',group:'훈련',title:'잽 받아내기 → 원투',dur:6,slow:[[1.0,2.0]],bounds:[1.4,2.4,3.6],
+  caps:['파트너가 천천히 잽','뒷손 손바닥으로 툭 받기','받고 바로 원투'],
+  steps:['파트너가 천천히 잽을 내요.','뒷손 손바닥을 얼굴 앞에 세워 “툭” 받아요. 손을 멀리 뻗지 않아요.','받자마자 원투. 10번 × 3세트.'],
+  why:'<h2>왜 손바닥일까?</h2><p>주먹을 쥐고 막으면 팔이 굳어요. <b>손바닥으로 받으면</b> 바로 반격할 수 있어요.</p>',view:'side',pow:true,
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;propsOff();fallOp(0);hl(me,[]);
+    const oj=hump(t,.8,1.5,2.2);placeOp(.64-.18*ez((t-.75)/.5)+.18*ez((t-2.0)/.5)),c=hump(t,1.0,1.4,2.3),j=hump(t,2.4,2.6,2.9),st=hump(t,2.9,3.15,3.5);
+    const J=J0();stepIn(J,t,2.35,2.6,.14);stepOut(J,t,3.6,3.95,.14);up3(J,.04*j+.08*st,0);me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    const cp=V([.07,1.55,.1]);if(c>0){armTo(J,'r',cp,c);hl(me,['rel','rsh']);}myPunch(J,'l',j,.8);myPunch(J,'r',st,.86);setPose(me,J);
+    const JO=J0();if(oj>0)armTo(JO,'l',op.worldToLocal(me.localToWorld(cp.clone())),oj,.82);JO.head[0]-=.015*(hump(t,2.58,2.66,2.9)+hump(t,3.12,3.2,3.5));setPose(op,JO);marksOff();return t<1.4?0:t<2.4?1:2;}},
+slipdrill:{nav:'슬립 드릴',group:'훈련',title:'슬립 쉐도우: 좌우 슬립 + 원투',dur:6.4,slow:[],bounds:[1.6,3.2,4.8],
+  caps:['오른쪽 슬립','원투','왼쪽 슬립','원투'],
+  steps:['무릎을 굽히며 머리를 주먹 하나만큼 오른쪽 아래로.','슬립 한 번마다 원투를 붙여요.','왼쪽도 똑같이.','10번 × 3세트. 거울로 머리 위치를 확인해요.'],
+  why:'<h2>왜 무릎일까?</h2><p>목만 꺾으면 균형이 깨지고 앞이 안 보여요. <b>무릎으로 내려가면</b> 바로 칠 수 있는 자세가 남아요.</p>',view:'back',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();hl(me,[]);const half=t<3.2?1:-1,p=t%3.2;
+    const sl=hump(p,.1,.5,1.4),j=hump(p,1.5,1.72,2.0),st=hump(p,2.0,2.3,2.7);const J=J0();
+    slipR(J,sl,half);shadowPunch(J,j,st);if(sl>.3&&j<.1)hl(me,['head','lknee','rknee']);
+    setPose(me,J);marksOff();return t<1.5?0:t<3.2?1:t<4.7?2:3;}},
+rope:{nav:'줄 드릴',group:'훈련',title:'줄 드릴: 더킹으로 왕복',dur:8,slow:[],bounds:[2,4,6],
+  caps:['줄 아래로 더킹','반대쪽으로 일어서기','다시 더킹','가드는 계속 볼에'],
+  steps:['머리 높이에 줄을 걸어요. 무릎을 굽혀 줄 아래로.','반대쪽에서 일어서며 한 걸음 앞으로.','다시 반대쪽으로 더킹. 2분 × 3세트.','허리를 숙이지 말고 무릎으로. 눈은 앞.'],
+  why:'<h2>왜 줄일까?</h2><p>줄이 <b>상대의 훅</b> 역할을 해요. 줄에 머리가 닿으면 맞은 거예요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();line.visible=true;hl(me,[]);
+    const i=Math.floor(t/2),p=(t%2)/2,dk=hump(p,.05,.5,.95),side=(i%2?-1:1);const J=J0();
+    duckD(J,dk);if(dk>.3)hl(me,['lknee','rknee','lhip','rhip','lank','rank']);
+    me.position.set(-.3+.15*(i+p),0,.12+side*(.28-.56*ez(p)));setPose(me,J);marksOff();return i;}},
+massdef:{nav:'방어 라운드',group:'훈련',title:'방어만 하는 라운드',dur:7,slow:[],bounds:[2,4,5.5],pow:true,
+  caps:['상대만 가볍게 공격','나는 가드로 받기','슬립으로 피하기','등 돌림 0번'],
+  steps:['상대만 가볍게 잽. 나는 치지 않아요.','가드를 단단히: 주먹은 볼, 팔꿈치는 몸통.','곧게 오면 슬립. 2분 × 2라운드.','무서워도 등을 돌리지 않아요. 이게 1주차 목표예요.'],
+  why:'<h2>왜 방어만 먼저일까?</h2><p>사람 앞의 긴장은 <b>사람 앞에서만</b> 풀려요. 치지 않아도 되니 눈이 열려요.</p>',view:'side',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=true;ropes.visible=false;propsOff();placeOp(.45);fallOp(0);hl(me,[]);
+    const o1=hump(t,.8,1.1,1.5),o2=hump(t,2.6,2.9,3.3),o3=hump(t,4.2,4.5,4.9),sl=hump(t,4.25,4.55,5.2);
+    placeOp(.62-.16*Math.max(o1,o2,o3));const J=J0();slipR(J,sl,1);
+    if(o1+o2>0){J.rgl=[.06,1.66,.12];J.lgl=[.12,1.6,-.02];hl(me,['lel','rel']);}setPose(me,J);me.updateMatrixWorld(true);opYaw.updateMatrixWorld(true);
+    const JO=J0();const tg=me.localToWorld(V([.07,1.56,.1]));if(o1+o2+o3>0)armTo(JO,'l',op.worldToLocal(o3>0?me.localToWorld(V(BASE.head)):tg),o1+o2+o3,.82);setPose(op,JO);
+    marksOff();return t<2?0:t<4?1:t<5.5?2:3;}},
+shadow1:SHADOW1,
+shadow:{nav:'상상 쉐도우',group:'훈련',title:'실전 상상 쉐도우',dur:9,slow:[],bounds:[1.5,3.5,5.5,7.2],badge:()=>'상대가 있다고 상상',
+  caps:['잽으로 거리 재기','상대 주먹 → 슬립','바로 원투','한 걸음 앞으로 (맞았다고 상상하면)','피벗으로 각도 바꾸기'],
+  steps:['상대가 앞에 있다고 생각하고 잽으로 거리를 재요.','상대 주먹이 왔다고 상상하고 슬립.','피한 자리에서 바로 원투.','맞았다고 상상하면 물러나지 말고 한 걸음 앞으로.','피벗으로 각도를 바꾸고 다시 시작. 2분 × 3라운드.'],
+  why:'<h2>왜 상상일까?</h2><p>상대를 <b>구체적으로 그리면</b> 쉐도우가 스파링 연습이 돼요. 그냥 팔을 휘두르면 체조예요.</p>',view:'back',
+  run(t){if(typeof propsOff==='function')propsOff();opYaw.visible=false;ropes.visible=false;propsOff();hl(me,[]);
+    const j=hump(t,.4,.65,.95),sl=hump(t,1.6,2.0,3.0),j2=hump(t,3.6,3.82,4.1),st=hump(t,4.1,4.4,4.8),fw=ez((t-5.6)/.8),pv=hump(t,7.3,7.9,8.8);
+    const J=J0();slipR(J,sl,1);shadowPunch(J,Math.max(j,j2),st);
+    if(t>5.5&&t<6.5)stepMove(J,ez((t-5.6)/.4),ez((t-6.0)/.4),.25,0,true);
+    me.position.set(t>6.4?.25:0,0,0);me.rotation.y=pv*.8;setPose(me,J);marksOff();return t<1.5?0:t<3.5?1:t<5.5?2:t<7.2?3:4;}}
+});
+
+
+/* ── 실전 디테일: 주먹에는 발이 따라간다 ── */
+function stepIn(J,p,a,b,d){stepMove(J,ez((p-a)/(b-a)),ez((p-a-(b-a)*.75)/(b-a)),d,0,true);}      // 앞발 먼저, 뒷발 따라옴
+function stepOut(J,p,a,b,d){stepMove(J,ez((p-a)/(b-a)),ez((p-a-(b-a)*.75)/(b-a)),-d,0,false);}   // 뒷발 먼저, 앞발 따라옴
+SC.jab10.dur=9.4;SC.jab10.badge=t=>`잽 ${Math.min(10,Math.floor(t/.9)+1)} / 10`;
+SC.jab10.caps=['앞발 반 걸음 + 잽','뒷발이 따라와요','뒤로 제자리 (뒷발 먼저)'];
+SC.jab10.steps=['앞발을 반 걸음 내디디는 순간 잽이 닿아요. 발과 주먹이 같이 도착.','뻗은 속도 그대로 볼로 돌아오고, 뒷발이 같은 만큼 따라와요.','뒷발 먼저 뒤로, 앞발이 따라와 제자리. 10개 × 5세트, 세트 사이 30초.'];
+SC.jab10.run=function(t){opYaw.visible=false;ropes.visible=false;const p=(t%.9)/.9,on=t<9;const J=J0();
+  const j=on?hump(p,.04,.24,.46):0;if(on){stepIn(J,p,.02,.22,.13);stepOut(J,p,.5,.7,.13);}
+  shadowPunch(J,j,0);hl(me,p<.3?['ltoe','lheel','lank']:p>.5&&p<.75?['rtoe','rheel','rank']:[]);setPose(me,J);marksOff();return p<.3?0:p<.5?1:2;};
+SC.shadow12.caps=['원: 앞발 반 걸음 + 잽','투: 뒤꿈치 돌리며 스트레이트, 뒷발이 따라와요','뒤로 제자리, 가드 확인'];
+SC.shadow12.steps=['원: 앞발을 반 걸음 내디디며 잽.','투: 뒷발 뒤꿈치를 돌리며 스트레이트. 치고 나면 뒷발이 따라와 자세를 되찾아요.','뒷발 먼저 뒤로 제자리. 가드가 볼에 있는지 확인 → 다시 원투. 빠르기보다 모양!'];
+SC.shadow12.run=function(t){opYaw.visible=false;ropes.visible=false;const p=t%3,J=J0();
+  const j=hump(p,.2,.45,.75),st=hump(p,.75,1.05,1.45);stepIn(J,p,.18,.48,.13);stepOut(J,p,1.7,2.2,.13);
+  shadowPunch(J,j,st);hl(me,p>.15&&p<.5?['ltoe','lheel','lank']:st>.05?['rheel','rtoe','rank']:p>2.25?['lgl','rgl','lel','rel','lsh','rsh']:[]);setPose(me,J);marksOff();return p<.75?0:p<1.7?1:2;};
+SC.slipdrill.run=function(t){opYaw.visible=false;ropes.visible=false;hl(me,[]);const half=t<3.2?1:-1,p=t%3.2;
+  const sl=hump(p,.1,.5,1.4),j=hump(p,1.5,1.72,2.0),st=hump(p,2.0,2.3,2.7);const J=J0();
+  slipR(J,sl,half);
+  stepIn(J,p,1.45,1.75,.12);stepOut(J,p,2.75,3.15,.12);shadowPunch(J,j,st);
+  if(sl>.3&&j<.1)hl(me,['head','lknee','rknee']);setPose(me,J);marksOff();return t<1.5?0:t<3.2?1:t<4.7?2:3;};
+SC.bag.run=function(t){opYaw.visible=false;ropes.visible=false;bag.visible=true;const p=t%1.5,j=hump(p,0,.18,.38),st=hump(p,.38,.58,.8);const J=J0();
+  stepIn(J,p,0,.2,.07);stepOut(J,p,.9,1.25,.07);up3(J,.05*j+.1*st,0);
+  punchL(J,V([.52,1.4,.03]),j);punchR(J,V([.52,1.4,.1]),st);
+  const hit=hump(p,.15,.2,.6)+hump(p,.55,.6,1.1)*1.4;bag.rotation.z=-.08*hit;hl(me,st>.05?['rheel','rtoe','rank']:p<.25?['ltoe','lheel','lank']:[]);setPose(me,J);marksOff();return p<.38?0:p<.8?1:2;};
+SC.mitt.run=function(t){opYaw.visible=true;ropes.visible=false;fallOp(0);hl(me,[]);
+  const p=t%2,j1=hump(p,.2,.4,.65),st=hump(p,.65,.9,1.15),j2=hump(p,1.15,1.35,1.6);
+  const back=.08*ez((p-.3)/.4)-.08*ez((p-1.65)/.3);placeOp(.62+back);
+  const JO=J0();JO.lgl=[.12,1.45,-.12];JO.rgl=[.12,1.45,.32];JO.lel=[-.02,1.24,-.12];JO.rel=[-.08,1.24,.36];setPose(op,JO);opYaw.updateMatrixWorld(true);
+  const J=J0();stepIn(J,p,.15,.42,.2);stepOut(J,p,1.62,1.95,.2);up3(J,.05*(j1+j2)+.12*st,0);me.updateMatrixWorld(true);
+  const ml=me.worldToLocal(op.localToWorld(V(JO.rgl))),mr=me.worldToLocal(op.localToWorld(V(JO.lgl)));
+  punchL(J,ml,Math.max(j1,j2),.82);punchR(J,mr,st,.88);
+  if(p>.15&&p<.45)hl(me,['ltoe','lheel','lank']);setPose(me,J);marksOff();return p<.65?0:p<1.15?1:2;};
+/* 줄 드릴 = 더킹: 줄은 가로로, 몸은 앞뒤로 지나가요(옆으로 흔드는 건 위빙) */
+line.rotation.set(Math.PI/2,0,0);line.position.set(.22,1.56,.15);
+Object.assign(SC.rope,{title:'줄 드릴: 더킹으로 앞뒤 지나가기',dur:8.4,bounds:[2.2,4.2,6.4],
+  caps:['줄 앞에서 가드','무릎으로 내려가 줄 아래를 앞으로','줄 건너편에서 일어서기','다시 내려가 뒤로 지나오기'],
+  steps:['머리 높이에 줄을 가로로 걸고, 줄 앞에서 가드.','허리 말고 무릎을 굽혀 내려가요. 머리가 줄보다 낮아지면 한 걸음 앞으로.','줄을 지나면 무릎을 펴며 일어서요. 가드는 그대로, 눈은 앞.','다시 무릎으로 내려가 뒤로 한 걸음, 줄 아래를 지나 제자리. 2분 × 3세트.'],
+  why:'<h2>더킹과 위빙은 달라요</h2><p><b>더킹</b>은 곧게 아래로 내려갔다 올라오는 것이고, <b>위빙</b>은 U자로 옆으로 흔들며 지나가는 거예요. 이 드릴은 더킹이라 <b>옆으로 흔들지 않아요</b>. 줄이 상대의 훅이에요. 머리가 줄에 닿으면 맞은 거예요.</p>'});
+SC.rope.run=function(t){opYaw.visible=false;ropes.visible=false;line.visible=true;hl(me,[]);const J=J0();
+  const d1=hump(t,1.0,1.8,2.9),d2=hump(t,4.6,5.4,6.6);const dk=Math.max(d1,d2);
+  stepIn(J,t,1.3,2.0,.55);stepOut(J,t,4.9,5.6,.55);
+  duckD(J,dk);if(dk>.3)hl(me,['lknee','rknee','lhip','rhip','lank','rank']);
+  me.position.set(-.05,0,0);setPose(me,J);marksOff();return t<.9?0:t<2.2?1:t<4.6?2:3;};
+SC.rope.view='side';
+{const old=SC.shadow.run;SC.shadow.run=function(t){const r=old(t);const J=me.userData.J;stepIn(J,t,.38,.68,.12);stepOut(J,t,1.05,1.4,.12);setPose(me,J);return r;};}
+
+/* 반복 드릴: 첫 번째는 느린 화면으로 단계를 하나씩, 그다음은 실전 속도 */
+function learnFirst(k,rep,K,bounds,lastCap,lastStep){const c=SC[k];if(!c)return;c.slow=[[0,rep]];c.slowK=K;if(bounds)c.bounds=bounds;
+  if(lastCap){c.caps=c.caps.concat([lastCap]);c.steps=c.steps.concat([lastStep]);const r0=c.run;c.run=function(t){const s=r0.call(this,t);return t<rep?s:c.caps.length-1;};}}
+learnFirst('jab10',.9,.15,[.27,.45,.9],'실전 속도로 9개 더','첫 번째는 천천히 보여 줬어요. 이제 실전 속도로 9개 더. 10개 × 5세트, 세트 사이 30초.');
+learnFirst('shadow12',3,.4,[.75,1.7,3],'실전 속도로 반복','같은 모양으로 반복. 빠르기보다 모양이 먼저예요.');
+learnFirst('bag',1.5,.3,[.38,.8,1.5],'실전 속도: 탁-탁, 쉬고','‘탁-탁’ 치고 한 박자 쉬어요. 쉬는 동안 가드 확인.');
+learnFirst('slipdrill',3.2,.5);learnFirst('rope',2,.5);learnFirst('mitt',2,.45);
+const WEEK=1;
+const SETS={1:['stance','onetwo','slip','duck','mass','set3s','step1','jab10','shadow12','bag','catch','slipdrill','rope','massdef','shadow1'],
+            2:['pivot','onetwoone','slip','ropes','mass','step','bag','mitt','slipdrill','rope','catch','massdef','shadow']};
+const ORDER=SETS[WEEK];
+/* 화면 요소 */
+const $=id=>document.getElementById(id);
+$('volL').textContent=`3D · Vol.0${WEEK} · ${WEEK}주차호`;document.title=`BOXING STAIRS 3D · ${WEEK}주차`;const nav=$('nav');const grp=g=>ORDER.filter(k=>(SC[k].group||'기술')===g).map(k=>`<a href="#${k}" data-k="${k}">${SC[k].nav}</a>`).join('');
+nav.innerHTML=`<span class="gl">기술</span>${grp('기술')}<span class="gl">훈련</span>${grp('훈련')}`;
+const views={side:{az:-1.75,el:0.28,d:4.4},top:{az:-1.57,el:1.35,d:5.2},back:{az:-2.55,el:0.3,d:4.2}};
+let view={...views.back},target={...views.back};
+const camC=new T.Vector3(0.35,0.82,0.12);let vmode='back';
+function placeCam(){const c=camC;cam.position.set(c.x+view.d*Math.cos(view.el)*Math.cos(view.az),c.y+view.d*Math.sin(view.el)+0.3,c.z+view.d*Math.cos(view.el)*Math.sin(view.az));cam.lookAt(c);}
+let drag=null;
+R.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,az:target.az};vmode='free';});
+addEventListener('pointermove',e=>{if(drag)target.az=drag.az+(e.clientX-drag.x)*0.01;});
+addEventListener('pointerup',()=>{drag=null;});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vmode=b.dataset.v;target={...views[vmode]};});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let snap=true;let cur='pivot',sc=SC.pivot,t=0,playing=true,speed=.75,stepMode=false,last=-1;
+const pp=$('pp'),sl=$('slow'),sb=$('stepb');
+pp.onclick=()=>{playing=!playing;pp.textContent=playing?'일시정지':(stepMode?'다음 단계 ▶':'재생');pp.setAttribute('aria-pressed',String(!playing));};
+sl.onclick=()=>{speed=speed===.75?.4:.75;sl.setAttribute('aria-pressed',String(speed!==.75));sl.textContent=speed===.4?'보통 속도':'더 천천히';};
+sb.onclick=()=>{stepMode=!stepMode;sb.setAttribute('aria-pressed',String(stepMode));sb.textContent=stepMode?'이어서 보기':'한 단계씩';if(!stepMode&&!playing){playing=true;pp.textContent='일시정지';pp.setAttribute('aria-pressed','false');}};
+function go(k){if(!ORDER.includes(k))k=ORDER[0];cur=k;sc=SC[k];t=0;last=-1;snap=true;try{propsOff();fallOp(0);}catch(e){}
+  playing=!stepMode;pp.textContent=stepMode?'다음 단계 ▶':'일시정지';pp.setAttribute('aria-pressed',String(!playing));
+  me.position.set(0,0,0);me.rotation.set(0,0,0);opIn.rotation.set(0,0,0);opIn.position.set(0,0,0);
+  vmode=sc.orbit?'free':sc.view;target={...views[sc.view]};$('ttl').textContent=sc.title;
+  $('steps').innerHTML=sc.steps.map(s=>`<li>${s}</li>`).join('');$('why').innerHTML=sc.why;
+  nav.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.k===k));
+  nav.querySelectorAll('a').forEach(a=>{if(a.dataset.k===k)a.setAttribute('aria-current','page');});
+  $('powB').style.opacity=(sc.pow||sc.badge)?1:0;$('powB').textContent=sc.pow?'힘 30%':'';}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+nav.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.k===cur){e.preventDefault();go(cur);}});
+go(location.hash.slice(1));
+const slowB=$('slowB'),win=$('win'),fade=$('fade'),capn=$('capn'),capt=$('capt');
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  const inSlow=sc.slow.some(([a,b])=>t>a&&t<b);
+  if(playing){const nt=t+dt*speed*(inSlow?(sc.slowK||.4):1);
+    if(stepMode){const b=sc.bounds.find(x=>t<x&&nt>=x);if(b!==undefined){t=b;playing=false;pp.textContent='다음 단계 ▶';pp.setAttribute('aria-pressed','true');}else t=nt;}else t=nt;
+    if(t>sc.dur){t=0;me.position.set(0,0,0);me.rotation.set(0,0,0);}}
+  if(sc.orbit&&!drag)target.az+=dt*.25;
+  {const da=Math.atan2(Math.sin(target.az-view.az),Math.cos(target.az-view.az));view.az+=da*.12;view.el+=(target.el-view.el)*.12;view.d+=(target.d-view.d)*.12;}
+  S.updateMatrixWorld(true);propsOff();
+  const st=sc.run(t);
+  slowB.style.opacity=inSlow?1:0;if(sc.badge){const b=sc.badge(t);if($('powB').textContent!==b)$('powB').textContent=b;}
+  win.style.opacity=(cur==='pivot'&&t>2.4&&t<3.75)||(cur==='slip'&&t>1.6&&t<3.1)||(cur==='duck'&&t>1.7&&t<3.2)?1:0;
+  fade.style.opacity=t>sc.dur-.5?ez((t-(sc.dur-.5))/.4):t<.3?1-ez(t/.3):0;
+  if(st!==last){last=st;capn.textContent=`STEP ${st+1} / ${sc.caps.length}`;capt.textContent=sc.caps[st];
+    $('steps').querySelectorAll('li').forEach((l,i)=>l.classList.toggle('on',i===st));}
+  {const mp=me.position,o=opYaw.position,hasOp=opYaw.visible;
+   const cx=hasOp?(mp.x+o.x)/2:mp.x-.25,cz=hasOp?(mp.z+o.z)/2:mp.z+.15;
+   camC.x+=(cx-camC.x)*.08;camC.z+=(cz-camC.z)*.08;
+   if(vmode==='back'){const r=me.rotation.y;target.az=Math.atan2(Math.sin(r),-Math.cos(r))+.55;}
+   if(vmode==='side'){const r=me.rotation.y;target.az=Math.atan2(Math.sin(r),-Math.cos(r))+1.35;}}
+  if(snap){snap=false;const mp=me.position,o=opYaw.position,hasOp=opYaw.visible;camC.x=hasOp?(mp.x+o.x)/2:mp.x-.25;camC.z=hasOp?(mp.z+o.z)/2:mp.z+.15;view={...target};}
+  placeCam();R.render(S,cam);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+}catch(e){document.getElementById('err').style.display='flex';}
+}
+</script>
+</body>
+</html>
